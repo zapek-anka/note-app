@@ -4,5 +4,4 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: ['@pinia/nuxt', '@nuxt/eslint', 'nuxt-auth-utils'],
   css: ['@/assets/scss/main.scss'],
-  ssr: false,
 })

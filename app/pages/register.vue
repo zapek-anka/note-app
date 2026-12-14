@@ -2,8 +2,12 @@
 
 definePageMeta({ layout: 'auth' })
 
-const email = ref('')
-const password = ref('')
+const credentials = reactive({
+    name: '',
+    email: '',
+    password: '',
+})
+
 const errorMessage = ref('')
 const isSubmitting = ref(false)
 
@@ -14,7 +18,7 @@ const onSubmit = async () => {
     try {
         await $fetch('/api/auth/register', {
             method: 'POST',
-            body: { email: email.value, password: password.value },
+            body: credentials,
         })
         await navigateTo('/')
     } catch (err: any) {
@@ -29,8 +33,9 @@ const onSubmit = async () => {
     <form class="auth-form" @submit.prevent="onSubmit">
         <h1>Регистрация</h1>
 
-        <input v-model="email" type="email" placeholder="Email" required />
-        <input v-model="password" type="password" placeholder="Пароль" required minlength="8" />
+        <input v-model="credentials.name" type="text" placeholder="Имя" required />
+        <input v-model="credentials.email" type="email" placeholder="Email" required />
+        <input v-model="credentials.password" type="password" placeholder="Пароль" required minlength="8" />
 
         <p v-if="errorMessage" class="auth-form__error" role="alert">{{ errorMessage }}</p>
 

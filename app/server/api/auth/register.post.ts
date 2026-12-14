@@ -1,25 +1,33 @@
-import bcrypt from 'bcrypt'
-import db from '~/server/utils/db'
-
 export default defineEventHandler(async (event) => {
-    const { email, password } = await readBody(event)
+    await clearUserSession(event);
 
-    if (!email || !password || password.length < 8) {
-        throw createError({ statusCode: 400, message: 'Некорректные данные' })
+    const storage = useStorage("data");
+
+    const body = await readBody(event);
+    const { email, password, name } = body;
+
+    const existingUser = await storage.getItem(email);
+    if (existingUser) {
+        return createError({
+            statusCode: 400,
+            statusMessage: "User already exists",
+        });
     }
 
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email)
-    if (existing) {
-        throw createError({ statusCode: 409, message: 'Пользователь уже существует' })
-    }
+    const user = {
+        name,
+        email,
+        createdAt: new Date(),
+    };
 
-    const passwordHash = await bcrypt.hash(password, 10)
-    const userId = crypto.randomUUID()
+    await storage.setItem(email, {
+        ...user,
+        password: await hashPassword(password),
+    });
 
-    db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)')
-        .run(userId, email, passwordHash, Date.now())
+    return await setUserSession(event, {
+        user,
+        loggedInAt: new Date(),
+    });
+});
 
-    await setUserSession(event, { user: { id: userId, email } })
-
-    return { id: userId, email }
-})
